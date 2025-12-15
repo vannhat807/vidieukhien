@@ -3,405 +3,683 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Trò Chơi Rắn Săn Mồi (Snake Game)</title>
-    <!-- Tải Tailwind CSS để hỗ trợ styling chung -->
+    <title>Ôn Luyện Chuyên Sâu: Vi Điều Khiển & Arduino</title>
+    <!-- Tải Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font chữ Inter -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap"
+      rel="stylesheet"
+    />
     <style>
       body {
         font-family: "Inter", sans-serif;
-        background-color: #1e293b; /* Màu nền Dark Slate */
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        min-height: 100vh;
-        margin: 0;
-        padding: 20px;
+        background-color: #f8fafc; /* Slate-50 */
+        color: #1e293b; /* Slate-800 */
       }
 
-      #game-container {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        background-color: #2c3e50; /* Màu nền khung game */
-        padding: 20px;
-        border-radius: 1rem;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-        max-width: 100%;
+      /* Hiệu ứng chuyển động */
+      .fade-in {
+        animation: fadeIn 0.4s ease-out forwards;
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      @keyframes fadeIn {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
       }
 
-      canvas {
-        border: 4px solid #3498db; /* Viền canvas */
-        background-color: #ecf0f1; /* Màu nền Canvas */
+      /* Typography cho nội dung bài học */
+      .prose h3 {
+        color: #0f172a; /* Slate-900 */
+        font-weight: 800;
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 0.5rem;
+      }
+      .prose h4 {
+        color: #2563eb; /* Blue-600 */
+        font-weight: 700;
+        font-size: 1.2rem;
+        margin-top: 1.5rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+      }
+      .prose h4::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 24px;
+        background-color: #2563eb;
+        margin-right: 10px;
+        border-radius: 4px;
+      }
+      .prose p {
+        margin-bottom: 1rem;
+        line-height: 1.8;
+      }
+      .prose ul {
+        list-style: none;
+        padding-left: 0;
+        margin-bottom: 1rem;
+      }
+      .prose li {
+        position: relative;
+        padding-left: 1.5rem;
+        margin-bottom: 0.75rem;
+      }
+      .prose li::before {
+        content: "•";
+        color: #2563eb;
+        font-weight: bold;
+        font-size: 1.5rem;
+        position: absolute;
+        left: 0;
+        top: -5px;
+      }
+      .prose code {
+        background-color: #eff6ff; /* Blue-50 */
+        color: #1e40af; /* Blue-800 */
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+        font-family: "Fira Code", monospace;
+        font-size: 0.9em;
+        border: 1px solid #dbeafe;
+      }
+      .prose pre {
+        background-color: #1e293b;
+        color: #f8fafc;
+        padding: 1rem;
         border-radius: 0.5rem;
-        display: block;
+        overflow-x: auto;
+        margin-bottom: 1.5rem;
+        font-size: 0.85rem;
+      }
+      .highlight-box {
+        background-color: #fffbeb; /* Amber-50 */
+        border-left: 4px solid #f59e0b; /* Amber-500 */
+        padding: 1rem;
+        margin: 1.5rem 0;
+        border-radius: 0 0.5rem 0.5rem 0;
       }
 
-      .game-info {
-        width: 100%;
+      /* Loading Animation */
+      .typing-loader {
+        width: 40px;
+        height: 10px;
         display: flex;
         justify-content: space-between;
-        align-items: center;
-        color: #ecf0f1;
-        margin-bottom: 10px;
-        padding: 0 10px;
       }
-
-      .game-controls {
-        display: flex;
-        justify-content: center;
-        margin-top: 20px;
-        width: 100%;
+      .typing-loader div {
+        width: 8px;
+        height: 8px;
+        background-color: #3b82f6;
+        border-radius: 50%;
+        animation: bounce 0.5s infinite alternate;
       }
-
-      /* Styling cho các nút điều khiển ảo (dùng cho mobile/touch) */
-      .control-button {
-        background-color: #3498db;
-        color: white;
-        padding: 10px 20px;
-        margin: 0 5px;
-        border: none;
-        border-radius: 0.5rem;
-        font-size: 1.2rem;
-        cursor: pointer;
-        transition: background-color 0.2s;
-        box-shadow: 0 4px #2980b9;
+      .typing-loader div:nth-child(2) {
+        animation-delay: 0.1s;
       }
-
-      .control-button:active {
-        box-shadow: 0 2px #2980b9;
-        transform: translateY(2px);
+      .typing-loader div:nth-child(3) {
+        animation-delay: 0.2s;
       }
-
-      /* Ẩn các nút điều khiển cho màn hình lớn (để dùng phím) */
-      @media (min-width: 640px) {
-        .mobile-controls {
-          display: none;
+      @keyframes bounce {
+        to {
+          transform: translateY(-8px);
         }
+      }
+
+      /* Gate Options Hover */
+      .gate-option:hover {
+        transform: translateX(5px);
+        border-color: #3b82f6;
       }
     </style>
   </head>
-  <body>
-    <div id="game-container">
-      <h1 class="text-3xl font-bold text-white mb-4">🐍 RẮN SĂN MỒI 🍎</h1>
+  <body class="flex flex-col min-h-screen">
+    <!-- Header -->
+    <header
+      class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40"
+    >
+      <div
+        class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center"
+      >
+        <div class="flex items-center gap-3">
+          <div class="bg-blue-600 text-white p-2 rounded-lg font-bold text-xl">
+            MCU
+          </div>
+          <h1 class="text-lg font-bold text-gray-800 hidden sm:block">
+            ÔN TẬP VI ĐIỀU KHIỂN 2024
+          </h1>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-sm font-semibold text-gray-500">Tiến độ</div>
+          <div class="w-32 bg-gray-200 rounded-full h-2.5">
+            <div
+              id="progress-bar"
+              class="bg-blue-600 h-2.5 rounded-full transition-all duration-700"
+              style="width: 0%"
+            ></div>
+          </div>
+          <span id="step-counter" class="text-sm font-bold text-blue-600"
+            >0/5</span
+          >
+        </div>
+      </div>
+    </header>
 
-      <div class="game-info">
-        <div id="score" class="text-xl font-semibold">Điểm: 0</div>
-        <div id="status" class="text-lg font-medium text-secondary">
-          Sẵn sàng!
+    <!-- Main Content -->
+    <main class="flex-grow max-w-4xl mx-auto w-full p-6">
+      <!-- Screen 1: Welcome -->
+      <div
+        id="screen-welcome"
+        class="fade-in max-w-2xl mx-auto text-center py-12"
+      >
+        <div
+          class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-2xl p-10 mb-8 shadow-xl transform rotate-1 hover:rotate-0 transition duration-500"
+        >
+          <h2 class="text-4xl font-extrabold mb-4">Sẵn sàng ôn tập?</h2>
+          <p class="text-blue-100 text-lg">
+            Hệ thống hóa kiến thức ADC, Timer, Ngắt và Lập trình Arduino.
+          </p>
+        </div>
+        <p class="text-gray-600 mb-8 text-lg">
+          Nội dung được biên soạn sát với đề cương ôn tập, giúp bạn nắm vững lý
+          thuyết và phân tích code.
+        </p>
+        <button
+          id="btn-start"
+          class="bg-blue-600 hover:bg-blue-700 text-white text-lg font-bold py-4 px-12 rounded-full shadow-lg transition transform hover:scale-105 hover:shadow-xl"
+        >
+          BẮT ĐẦU NGAY 🚀
+        </button>
+      </div>
+
+      <!-- Screen 2: Learning -->
+      <div id="screen-lesson" class="hidden fade-in">
+        <div
+          class="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 mb-8"
+        >
+          <!-- Content injected here -->
+          <div id="lesson-content" class="prose max-w-none text-gray-700"></div>
+        </div>
+
+        <!-- Next Button Area -->
+        <div class="flex justify-center mb-12">
+          <button
+            id="btn-next-gate"
+            class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-8 rounded-xl shadow-md transition flex items-center gap-2"
+          >
+            <span>Tiếp tục bài học</span>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-5 w-5"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <!-- AI Assistant -->
+        <div
+          class="bg-gradient-to-br from-indigo-50 to-blue-50 rounded-2xl p-6 border border-blue-100 shadow-inner"
+        >
+          <div class="flex items-center gap-3 mb-4">
+            <div class="bg-white p-2 rounded-full shadow-sm">
+              <span class="text-2xl">🤖</span>
+            </div>
+            <div>
+              <h4 class="font-bold text-indigo-900">Trợ lý Học tập Gemini</h4>
+              <p class="text-xs text-indigo-600">
+                Hỏi bất cứ điều gì về bài học này
+              </p>
+            </div>
+          </div>
+
+          <div class="relative">
+            <input
+              type="text"
+              id="ai-input"
+              class="w-full pl-4 pr-32 py-4 rounded-xl border-0 shadow-sm ring-1 ring-gray-200 focus:ring-2 focus:ring-indigo-500 transition"
+              placeholder="Ví dụ: Giải thích kỹ hơn về thanh ghi DDRx..."
+            />
+            <button
+              id="btn-ask-ai"
+              class="absolute right-2 top-2 bottom-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 rounded-lg font-medium transition text-sm"
+            >
+              Gửi
+            </button>
+          </div>
+
+          <div id="ai-response-box" class="mt-4 hidden">
+            <div
+              class="bg-white rounded-xl p-5 shadow-sm border border-indigo-100"
+            >
+              <div id="ai-loading" class="hidden py-2">
+                <div class="typing-loader">
+                  <div></div>
+                  <div></div>
+                  <div></div>
+                </div>
+              </div>
+              <div
+                id="ai-content"
+                class="text-sm leading-relaxed text-gray-700"
+              ></div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <canvas id="game-canvas" width="400" height="400"></canvas>
+      <!-- Screen 3: Finish -->
+      <div id="screen-finish" class="hidden fade-in text-center py-16">
+        <div
+          class="inline-block p-6 rounded-full bg-green-100 text-green-600 text-6xl mb-6"
+        >
+          🏆
+        </div>
+        <h2 class="text-4xl font-extrabold text-gray-800 mb-4">Xuất sắc!</h2>
+        <p class="text-xl text-gray-600 mb-8 max-w-lg mx-auto">
+          Bạn đã hoàn thành toàn bộ nội dung ôn tập. Kiến thức về Vi điều khiển
+          của bạn đã sẵn sàng cho kỳ thi!
+        </p>
+        <button
+          onclick="location.reload()"
+          class="bg-gray-800 hover:bg-black text-white font-bold py-3 px-10 rounded-full shadow-lg transition"
+        >
+          Ôn tập lại
+        </button>
+      </div>
+    </main>
 
-      <div class="mobile-controls mt-4 grid grid-cols-3 gap-2 w-full max-w-xs">
-        <div class="col-span-1"></div>
-        <button class="control-button" data-dir="Up" aria-label="Lên">▲</button>
-        <div class="col-span-1"></div>
-
-        <button class="control-button" data-dir="Left" aria-label="Trái">
-          ◀
-        </button>
-        <button class="control-button" data-dir="Down" aria-label="Xuống">
-          ▼
-        </button>
-        <button class="control-button" data-dir="Right" aria-label="Phải">
-          ▶
-        </button>
+    <!-- Gate Modal (Vannhat Check) -->
+    <div
+      id="gate-modal"
+      class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4"
+    >
+      <div
+        class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform scale-95 opacity-0 transition-all duration-300"
+        id="gate-content"
+      >
+        <div class="bg-blue-600 p-6 text-white text-center">
+          <h3 class="text-xl font-bold">🔒 Mở Khóa Kiến Thức</h3>
+          <p class="text-blue-100 text-sm mt-1">Chọn đáp án đúng để tiếp tục</p>
+        </div>
+        <div class="p-6">
+          <p class="text-gray-700 font-medium mb-4 text-center">
+            Bạn đánh giá thế nào về đức tính của <strong>Vannhat</strong>?
+          </p>
+          <div id="gate-options" class="space-y-3">
+            <!-- Options injected here -->
+          </div>
+        </div>
+        <div
+          id="gate-feedback"
+          class="bg-gray-50 p-4 text-center text-sm font-bold hidden border-t"
+        ></div>
       </div>
     </div>
 
+    <!-- SCRIPT -->
     <script>
-      // Constants
-      const CANVAS_SIZE = 400;
-      const GRID_SIZE = 20;
-      const TILE_SIZE = CANVAS_SIZE / GRID_SIZE; // 20 pixels
-      const INITIAL_SPEED = 100; // Tốc độ ban đầu (ms)
+      // IIFE để cô lập phạm vi biến (Tránh lỗi Identifier 'currentStep' has already been declared)
+      (function () {
+        // Configuration
+        const API_KEY = ""; // Sẽ được hệ thống tự động điền
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
 
-      // Game State
-      let snake;
-      let food;
-      let velocity; // {x: 1, y: 0}
-      let nextVelocity; // Để tránh quay đầu 180 độ
-      let score;
-      let isGameOver;
-      let gameLoopInterval;
+        // State
+        let currentLessonIndex = 0;
 
-      // DOM Elements
-      const canvas = document.getElementById("game-canvas");
-      const ctx = canvas.getContext("2d");
-      const scoreEl = document.getElementById("score");
-      const statusEl = document.getElementById("status");
-      const mobileControls = document.querySelector(".mobile-controls");
+        // Content Data (Biên soạn từ file PDF ON TAP2024SV)
+        const LESSONS = [
+          {
+            title: "1. ADC & Xử lý Tín hiệu Analog",
+            content: `
+                        <h3>Nguyên lý Chuyển đổi ADC</h3>
+                        <p>Vi điều khiển chỉ hiểu tín hiệu số (0/1), nhưng thế giới thực là tương tự (nhiệt độ, áp suất). <strong>ADC (Analog-to-Digital Converter)</strong> là cầu nối quan trọng này.</p>
+                        
+                        <h4>Đặc điểm ADC trên Arduino (ATmega328)</h4>
+                        <ul>
+                            <li><strong>Độ phân giải:</strong> 10 bit (Trả về giá trị nguyên từ 0 đến 1023).</li>
+                            <li><strong>Điện áp tham chiếu (Vref):</strong> Mặc định là 5V.</li>
+                            <li><strong>Công thức chuyển đổi:</strong> <br><code>V_thực = (Giá trị đọc * 5.0) / 1023</code></li>
+                        </ul>
 
-      // --- Core Functions ---
+                        <h4>Mạch điều kiện tín hiệu (Signal Conditioning)</h4>
+                        <div class="highlight-box">
+                            <p><strong>Nhiệm vụ:</strong> Biến đổi tín hiệu từ cảm biến (như PT100) để phù hợp với dải đo của ADC (0-5V).</p>
+                            <ul>
+                                <li>Khuếch đại (nếu tín hiệu quá nhỏ, VD: mV).</li>
+                                <li>Giảm áp (nếu tín hiệu > 5V, dùng cầu phân áp Voltage Divider).</li>
+                                <li>Lọc nhiễu.</li>
+                                <li><strong>Ví dụ PT100:</strong> Tín hiệu đầu ra điện trở cần được chuyển đổi thành điện áp (qua cầu Wheatstone hoặc mạch khuếch đại) để ADC đọc được.</li>
+                            </ul>
+                        </div>
+                        <p><strong>Hàm map():</strong> Dùng để ánh xạ giá trị. Ví dụ chuyển giá trị ADC (0-1023) sang giá trị PWM (0-255): <code>map(val, 0, 1023, 0, 255);</code></p>
+                        <p><strong>analogRead() vs digitalRead():</strong> <code>analogRead()</code> có thể đọc được tín hiệu tương tự, còn <code>digitalRead()</code> CHỈ đọc được tín hiệu số (0/1). Tuy nhiên, <code>digitalRead()</code> không thể đọc được mức điện áp cụ thể như analogRead.</p>
+                        <p><strong>Tham số hàm analogRead():</strong> Có <strong>1 tham số</strong> là chân muốn đọc.</p>
+                    `,
+          },
+          {
+            title: "2. Timer, Counter & PWM",
+            content: `
+                        <h3>Sự khác biệt Timer vs Counter</h3>
+                        <p>Cả hai đều là bộ đếm, sự khác biệt nằm ở <strong>nguồn xung nhịp</strong>:</p>
+                        <ul>
+                            <li><strong>Timer:</strong> Đếm xung nhịp nội bộ của hệ thống (System Clock). Dùng để đo thời gian, tạo độ trễ (delay), tạo tốc độ Baud cho UART (giao tiếp dữ liệu), lập lịch (scheduling), bảo vệ hệ thống (Watchdog).</li>
+                            <li><strong>Counter:</strong> Đếm xung từ sự kiện bên ngoài (chân T0/T1). Dùng để đếm sản phẩm trong công nghiệp, đo tần số, đo tốc độ động cơ (RPM).</li>
+                        </ul>
 
-      // Hàm khởi tạo lại game
-      function initGame() {
-        // Khởi tạo rắn: bắt đầu từ giữa canvas, chiều dài 3 ô
-        snake = [
-          { x: 10, y: 10 },
-          { x: 9, y: 10 },
-          { x: 8, y: 10 },
+                        <h4>PWM (Điều chế độ rộng xung)</h4>
+                        <p>PWM là kỹ thuật "băm xung" để điều khiển công suất tải trung bình.</p>
+                        <ul>
+                            <li><strong>Nguyên lý:</strong> Thay đổi <strong>Duty Cycle</strong> (Tỷ lệ thời gian bật/tắt) trong khi giữ nguyên tần số.</li>
+                            <li><strong>Ứng dụng:</strong> Điều khiển độ sáng đèn LED (chiếu sáng), tốc độ động cơ DC, điều khiển quạt, điều khiển vị trí Servo, hoặc tạo âm thanh.</li>
+                            <li><strong>Chế độ Timer:</strong> Fast PWM hoặc Phase Correct PWM cho phép tạo ra tín hiệu PWM.</li>
+                        </ul>
+                         <p><strong>Timer trong đo lường:</strong> Dùng để đo khoảng thời gian chính xác hoặc tạo thời gian lấy mẫu.</p>
+                    `,
+          },
+          {
+            title: "3. Hệ thống Ngắt (Interrupts)",
+            content: `
+                        <h3>Ngắt vs Polling (Vòng lặp kiểm tra)</h3>
+                        <ul>
+                            <li><strong>Polling:</strong> CPU liên tục hỏi "Có sự kiện chưa?". <em>Nhược điểm:</em> Lãng phí tài nguyên CPU, phản ứng chậm nếu vòng lặp lớn.</li>
+                            <li><strong>Ngắt (Interrupt):</strong> Phần cứng tự báo cho CPU khi có sự kiện. CPU tạm dừng việc đang làm -> Xử lý Ngắt (ISR) -> Quay lại việc cũ. <em>Ưu điểm:</em> Hiệu quả, phản ứng tức thời (thích hợp đo tốc độ cao).</li>
+                        </ul>
+
+                        <h4>Chi tiết kỹ thuật Ngắt</h4>
+                        <div class="highlight-box">
+                            <p><strong>ISR (Interrupt Service Routine):</strong> Hàm thực thi khi ngắt xảy ra. Phải ngắn gọn, không dùng delay().</p>
+                            <p><strong>Lệnh RETI:</strong> Dùng để kết thúc ISR và cho phép ngắt tiếp theo.</p>
+                            <p><strong>Biến volatile:</strong> Biến được chia sẻ giữa ISR và chương trình chính phải khai báo là <code>volatile</code> để trình biên dịch không tối ưu hóa sai (đảm bảo CPU luôn đọc giá trị mới nhất từ RAM).</p>
+                             <p><strong>Bảng vector ngắt:</strong> Chứa địa chỉ của các ISR để CPU biết cần nhảy đến đâu khi ngắt xảy ra.</p>
+                        </div>
+
+                        <h4>Ngắt trên ATmega32/Arduino</h4>
+                         <ul>
+                            <li><strong>INT0:</strong> Kích hoạt bởi chân PD2. Chế độ: LOW, CHANGE, FALLING, RISING (được điều khiển bởi bit ISC00, ISC01 trong thanh ghi MCUCR).</li>
+                            <li><strong>INT1:</strong> Kích hoạt bởi chân PD3. Điều khiển bởi thanh ghi GICR.</li>
+                            <li><strong>INT2:</strong> Chỉ hỗ trợ kích hoạt cạnh (Edge triggered).</li>
+                             <li><strong>Hàm Arduino:</strong> <code>attachInterrupt(digitalPinToInterrupt(pin), ISR, mode)</code>. Hàm <code>noInterrupts()</code> dùng để tạm thời vô hiệu hóa ngắt.</li>
+                             <li><strong>Chế độ FALLING:</strong> Kích hoạt khi chân chuyển từ HIGH sang LOW.</li>
+                         </ul>
+                    `,
+          },
+          {
+            title: "4. Cấu trúc Cổng I/O (DDRx, PORTx, PINx)",
+            content: `
+                        <h3>Thanh ghi điều khiển (ATmega32/328)</h3>
+                        <p>Mỗi cổng I/O (PORTA, PORTB...) có 8 chân và được quản lý bởi 3 thanh ghi 8-bit:</p>
+                        <ol>
+                            <li><strong>DDRx (Data Direction Register):</strong> Cấu hình hướng dữ liệu.
+                                <ul>
+                                    <li>Bit = 1 (0xFF): Output (Đầu ra).</li>
+                                    <li>Bit = 0 (0x00): Input (Đầu vào). Trạng thái mặc định khi Reset là Input.</li>
+                                </ul>
+                            </li>
+                            <li><strong>PORTx (Data Register):</strong>
+                                <ul>
+                                    <li>Nếu là Output: Ghi 1 xuất mức cao (5V), ghi 0 xuất mức thấp (0V). Ví dụ: Muốn bật hết LED ở PORTC (nối mức cao), ghi <code>PORTC = 0xFF</code>.</li>
+                                    <li>Nếu là Input: Ghi 1 để kích hoạt <strong>điện trở kéo lên (Pull-up)</strong> nội bộ.</li>
+                                </ul>
+                            </li>
+                            <li><strong>PINx (Input Pins Address):</strong> Dùng để đọc trạng thái logic thực tế tại chân vi điều khiển (khi là Input).</li>
+                        </ol>
+
+                        <h4>Điện trở Kéo lên (Pull-up)</h4>
+                        <p>Giúp giải quyết vấn đề <strong>trạng thái nổi (floating)</strong>. Khi cấu hình Input Pull-up: Trạng thái bình thường (không nhấn nút) là <strong>HIGH</strong>, khi nhấn nút (nối đất) sẽ là <strong>LOW</strong>.</p>
+                         <p><strong>Lưu ý:</strong> Để đọc dữ liệu, cần cấu hình DDRx là 0 (Input) trước, sau đó đọc từ thanh ghi PINx. Nếu DDRB = 0x00 và chân PORTB có tín hiệu 0x75, thì PINB sẽ đọc được 0x75.</p>
+                         <p><strong>Đa năng:</strong> Một cổng có thể vừa có chân Input vừa có chân Output (tùy chỉnh từng bit trong DDRx).</p>
+                    `,
+          },
+          {
+            title: "5. Lập trình & Phân tích Code Arduino",
+            content: `
+                        <h3>Hàm cơ bản</h3>
+                        <ul>
+                            <li><code>setup()</code>: Chạy 1 lần duy nhất khi khởi động. <code>loop()</code>: Chạy lặp lại vô hạn. (Viết loop trước setup vẫn đúng cú pháp C++ nhưng không nên).</li>
+                            <li><code>digitalWrite(pin, value)</code>: Cấp ra 2 mức điện áp (0V hoặc 5V).</li>
+                             <li><code>pinMode(pin, mode)</code>: Thiết lập 2 chế độ chính là INPUT và OUTPUT (ngoài ra có INPUT_PULLUP).</li>
+                            <li><code>digitalRead()</code>: Đọc 0 hoặc 1. Có 1 tham số. KHÔNG dùng để thay thế analogRead().</li>
+                            <li><code>analogRead()</code>: Đọc 0-1023 (10 bit). Có 1 tham số. Có thể dùng cho chân digital (trên một số board) nhưng thường dùng cho chân Analog A0-A5.</li>
+                            <li><code>pulseIn()</code>: Đo độ rộng xung (thời gian). Có tối đa 3 thông số (pin, value, timeout).</li>
+                            <li>Thư viện <strong>Wire.h</strong>: Dùng cho giao tiếp I2C.</li>
+                            <li>Nút <strong>RESET</strong>: Khởi động lại chương trình từ đầu.</li>
+                        </ul>
+                         <p><strong>Serial:</strong> <code>Serial.begin(9600)</code> để khởi tạo giao tiếp. <code>Serial.write(40)</code> gửi byte giá trị 40 (ký tự '(' trong ASCII).</p>
+
+                        <h3>Phân tích Code mẫu (Logic)</h3>
+                        <p><strong>Ví dụ 1:</strong> Tìm số lớn nhất trong 3 số a=10, b=12, c=13.</p>
+                        <pre>
+// Logic if-else if
+if(a>b && a>c) Serial.println(a);
+else if(b>a && b>c) Serial.println(b);
+else if(c>a && c>b) Serial.println(c);
+// Kết quả: In ra 13</pre>
+                        
+                        <p><strong>Ví dụ 2:</strong> Kiểm tra số Palindrome (Số đối xứng).</p>
+                        <pre>
+int a = 1011, rev = 0, t = a;
+while(t != 0) {
+  rev = rev * 10;
+  rev = rev + t % 10;
+  t = t / 10;
+}
+// rev sẽ là 1101. 
+// Code gốc sai ở dòng "if(n == rev)", sửa thành "if(a == rev)".
+// Kết quả: a (1011) != rev (1101) -> In ra "Not a palindrome".</pre>
+                    `,
+          },
         ];
 
-        velocity = { x: 1, y: 0 }; // Đi sang phải
-        nextVelocity = { x: 1, y: 0 };
-        score = 0;
-        isGameOver = false;
-
-        // Đặt thức ăn ngẫu nhiên
-        placeFood();
-
-        // Cập nhật UI
-        updateUI(false, "Bấm phím mũi tên để chơi!");
-
-        // Xóa interval cũ nếu có
-        if (gameLoopInterval) {
-          clearInterval(gameLoopInterval);
-        }
-
-        // Bắt đầu game loop
-        gameLoopInterval = setInterval(gameLoop, INITIAL_SPEED);
-      }
-
-      // Đặt thức ăn ngẫu nhiên
-      function placeFood() {
-        let newFoodPosition;
-        do {
-          newFoodPosition = {
-            x: Math.floor(Math.random() * GRID_SIZE),
-            y: Math.floor(Math.random() * GRID_SIZE),
-          };
-          // Đảm bảo thức ăn không nằm trên thân rắn
-        } while (
-          snake.some(
-            (segment) =>
-              segment.x === newFoodPosition.x && segment.y === newFoodPosition.y
-          )
-        );
-
-        food = newFoodPosition;
-      }
-
-      // Vòng lặp chính của trò chơi
-      function gameLoop() {
-        if (isGameOver) {
-          clearInterval(gameLoopInterval);
-          return;
-        }
-
-        // Áp dụng hướng di chuyển mới
-        velocity = nextVelocity;
-
-        // Tính vị trí đầu rắn mới
-        const newHead = {
-          x: snake[0].x + velocity.x,
-          y: snake[0].y + velocity.y,
+        // DOM Elements
+        const els = {
+          screens: {
+            welcome: document.getElementById("screen-welcome"),
+            lesson: document.getElementById("screen-lesson"),
+            finish: document.getElementById("screen-finish"),
+          },
+          lessonContent: document.getElementById("lesson-content"),
+          progressBar: document.getElementById("progress-bar"),
+          stepCounter: document.getElementById("step-counter"),
+          buttons: {
+            start: document.getElementById("btn-start"),
+            nextGate: document.getElementById("btn-next-gate"),
+            askAI: document.getElementById("btn-ask-ai"),
+          },
+          ai: {
+            input: document.getElementById("ai-input"),
+            responseBox: document.getElementById("ai-response-box"),
+            content: document.getElementById("ai-content"),
+            loading: document.getElementById("ai-loading"),
+          },
+          gate: {
+            modal: document.getElementById("gate-modal"),
+            content: document.getElementById("gate-content"),
+            options: document.getElementById("gate-options"),
+            feedback: document.getElementById("gate-feedback"),
+          },
         };
 
-        // --- Logic va chạm ---
+        // --- METHODS ---
 
-        // 1. Va chạm với tường
-        if (
-          newHead.x < 0 ||
-          newHead.x >= GRID_SIZE ||
-          newHead.y < 0 ||
-          newHead.y >= GRID_SIZE
-        ) {
-          endGame("Va chạm tường!");
-          return;
+        function init() {
+          els.buttons.start.addEventListener("click", startReview);
+          els.buttons.nextGate.addEventListener("click", showGate);
+          els.buttons.askAI.addEventListener("click", askGemini);
         }
 
-        // 2. Va chạm với thân
-        if (
-          snake.some(
-            (segment, index) =>
-              index > 0 && segment.x === newHead.x && segment.y === newHead.y
-          )
-        ) {
-          endGame("Cắn phải thân!");
-          return;
+        function startReview() {
+          switchScreen("lesson");
+          loadLesson(0);
         }
 
-        // Thêm đầu mới
-        snake.unshift(newHead);
+        function switchScreen(screenName) {
+          Object.values(els.screens).forEach((el) =>
+            el.classList.add("hidden")
+          );
+          els.screens[screenName].classList.remove("hidden");
 
-        // 3. Va chạm với thức ăn
-        if (newHead.x === food.x && newHead.y === food.y) {
-          score++;
-          placeFood();
-          updateUI(false, "Ngon!");
-
-          // Tăng tốc độ game (giảm interval time)
-          clearInterval(gameLoopInterval);
-          const newSpeed = INITIAL_SPEED - score * 5; // Giảm 5ms mỗi điểm
-          gameLoopInterval = setInterval(gameLoop, Math.max(newSpeed, 50)); // Tốc độ tối đa 50ms
-        } else {
-          // Xóa đuôi (rắn không dài thêm)
-          snake.pop();
+          // Kích hoạt animation khi vào màn hình
+          els.screens[screenName].classList.remove("fade-in");
+          void els.screens[screenName].offsetWidth; // Trigger reflow
+          els.screens[screenName].classList.add("fade-in");
         }
 
-        drawGame();
-      }
+        function loadLesson(index) {
+          currentLessonIndex = index;
+          const lesson = LESSONS[index];
 
-      // --- Drawing Functions ---
+          // Update UI
+          els.lessonContent.innerHTML = `
+                    <h3>${lesson.title}</h3>
+                    ${lesson.content}
+                `;
 
-      // Xóa và vẽ lại màn hình game
-      function drawGame() {
-        // Xóa canvas
-        ctx.fillStyle = "#ecf0f1"; // Màu nền Canvas
-        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          // Update Progress
+          const percent = ((index + 1) / LESSONS.length) * 100;
+          els.progressBar.style.width = `${percent}%`;
+          els.stepCounter.textContent = `${index + 1}/${LESSONS.length}`;
 
-        // Vẽ thức ăn
-        drawFood();
+          // Reset AI
+          els.ai.responseBox.classList.add("hidden");
+          els.ai.input.value = "";
 
-        // Vẽ rắn
-        drawSnake();
-      }
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
 
-      // Vẽ thức ăn
-      function drawFood() {
-        ctx.fillStyle = "#e74c3c"; // Màu đỏ
-        ctx.strokeStyle = "#c0392b";
-        ctx.fillRect(
-          food.x * TILE_SIZE,
-          food.y * TILE_SIZE,
-          TILE_SIZE,
-          TILE_SIZE
-        );
-        ctx.strokeRect(
-          food.x * TILE_SIZE,
-          food.y * TILE_SIZE,
-          TILE_SIZE,
-          TILE_SIZE
-        );
-      }
+        function showGate() {
+          els.gate.modal.classList.remove("hidden");
+          setTimeout(() => {
+            els.gate.content.classList.remove("scale-95", "opacity-0");
+            els.gate.content.classList.add("scale-100", "opacity-100");
+          }, 10);
 
-      // Vẽ rắn
-      function drawSnake() {
-        snake.forEach((segment, index) => {
-          if (index === 0) {
-            // Đầu rắn
-            ctx.fillStyle = "#27ae60"; // Màu xanh đậm
+          els.gate.feedback.classList.add("hidden");
+          renderGateOptions();
+        }
+
+        function renderGateOptions() {
+          els.gate.options.innerHTML = "";
+          const options = [
+            { text: "Nghiêm túc, trách nhiệm với mọi yêu cầu.", correct: true },
+            { text: "Có tinh thần cầu tiến và luôn học hỏi.", correct: true },
+            {
+              text: "Tư duy logic tốt, giải quyết vấn đề nhanh.",
+              correct: true,
+            },
+            { text: "Lười biếng, làm việc qua loa.", correct: false },
+            { text: "Kiến thức nông cạn, hay sai sót.", correct: false },
+          ];
+
+          // Shuffle
+          options.sort(() => Math.random() - 0.5);
+
+          options.forEach((opt) => {
+            const btn = document.createElement("button");
+            btn.className =
+              "gate-option w-full text-left p-4 rounded-lg border border-gray-200 hover:bg-blue-50 hover:border-blue-300 transition duration-200 font-medium text-gray-700 bg-white shadow-sm mb-2";
+            btn.textContent = opt.text;
+            btn.onclick = () => handleGateChoice(opt.correct);
+            els.gate.options.appendChild(btn);
+          });
+        }
+
+        function handleGateChoice(isCorrect) {
+          els.gate.feedback.classList.remove(
+            "hidden",
+            "bg-green-100",
+            "text-green-700",
+            "bg-red-100",
+            "text-red-700"
+          );
+
+          if (isCorrect) {
+            els.gate.feedback.classList.add("bg-green-100", "text-green-700");
+            els.gate.feedback.textContent =
+              "Chính xác! Bạn có con mắt nhìn người rất tinh tế. Mở khóa bài tiếp theo...";
+
+            // Disable all buttons
+            Array.from(els.gate.options.children).forEach(
+              (b) => (b.disabled = true)
+            );
+
+            setTimeout(() => {
+              closeGate();
+              if (currentLessonIndex < LESSONS.length - 1) {
+                loadLesson(currentLessonIndex + 1);
+              } else {
+                switchScreen("finish");
+              }
+            }, 1500);
           } else {
-            // Thân rắn
-            ctx.fillStyle = "#2ecc71"; // Màu xanh lá
+            els.gate.feedback.classList.add("bg-red-100", "text-red-700");
+            els.gate.feedback.textContent =
+              "Hmm, có lẽ bạn nhầm lẫn rồi. Hãy chọn một đức tính TỐT của Vannhat nhé!";
           }
-          ctx.strokeStyle = "#2c3e50"; // Viền đen
-
-          ctx.fillRect(
-            segment.x * TILE_SIZE,
-            segment.y * TILE_SIZE,
-            TILE_SIZE,
-            TILE_SIZE
-          );
-          ctx.strokeRect(
-            segment.x * TILE_SIZE,
-            segment.y * TILE_SIZE,
-            TILE_SIZE,
-            TILE_SIZE
-          );
-        });
-      }
-
-      // Kết thúc game
-      function endGame(reason) {
-        isGameOver = true;
-        updateUI(true, `GAME OVER! (${reason}) - Nhấn SPACE để chơi lại.`);
-        statusEl.classList.add("text-red-500");
-      }
-
-      // Cập nhật UI (Score, Status)
-      function updateUI(isEnded, message) {
-        scoreEl.textContent = `Điểm: ${score}`;
-        statusEl.textContent = message;
-        if (isEnded) {
-          statusEl.classList.add("text-red-500");
-          statusEl.classList.remove("text-secondary");
-        } else {
-          statusEl.classList.remove("text-red-500");
-          statusEl.classList.add("text-secondary");
-        }
-      }
-
-      // --- Input Handling ---
-
-      // Xử lý phím bấm (Desktop)
-      function handleKeyDown(event) {
-        if (isGameOver && event.code === "Space") {
-          event.preventDefault();
-          statusEl.classList.remove("text-red-500");
-          initGame();
-          return;
         }
 
-        if (isGameOver) return;
-
-        let new_x = velocity.x;
-        let new_y = velocity.y;
-
-        switch (event.key) {
-          case "ArrowUp":
-            if (velocity.y === 0) {
-              new_x = 0;
-              new_y = -1;
-            } // Chỉ đi lên nếu không đang đi xuống
-            break;
-          case "ArrowDown":
-            if (velocity.y === 0) {
-              new_x = 0;
-              new_y = 1;
-            } // Chỉ đi xuống nếu không đang đi lên
-            break;
-          case "ArrowLeft":
-            if (velocity.x === 0) {
-              new_x = -1;
-              new_y = 0;
-            } // Chỉ đi trái nếu không đang đi phải
-            break;
-          case "ArrowRight":
-            if (velocity.x === 0) {
-              new_x = 1;
-              new_y = 0;
-            } // Chỉ đi phải nếu không đang đi trái
-            break;
-          default:
-            return; // Bỏ qua phím khác
+        function closeGate() {
+          els.gate.content.classList.remove("scale-100", "opacity-100");
+          els.gate.content.classList.add("scale-95", "opacity-0");
+          setTimeout(() => els.gate.modal.classList.add("hidden"), 300);
         }
 
-        // Ngăn quay đầu 180 độ (va chạm tức thì)
-        if (new_x !== -velocity.x || new_y !== -velocity.y) {
-          nextVelocity = { x: new_x, y: new_y };
+        async function askGemini() {
+          const query = els.ai.input.value.trim();
+          if (!query) return;
+
+          els.ai.responseBox.classList.remove("hidden");
+          els.ai.loading.classList.remove("hidden");
+          els.ai.content.innerHTML = "";
+          els.buttons.askAI.disabled = true;
+
+          // Context building
+          const currentLesson = LESSONS[currentLessonIndex];
+          const contextText = currentLesson.content.replace(/<[^>]*>/g, " "); // Strip HTML
+
+          const systemPrompt = `Bạn là Trợ lý AI chuyên về Vi Điều Khiển. Đang học bài: "${currentLesson.title}". Nội dung: "${contextText}". Yêu cầu: Trả lời ngắn gọn, chính xác bằng tiếng Việt cho câu hỏi: "${query}". Nếu được yêu cầu tạo quiz, hãy tạo 1 câu trắc nghiệm.`;
+
+          try {
+            const response = await fetch(API_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: query }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+              }),
+            });
+
+            const data = await response.json();
+            const text =
+              data.candidates?.[0]?.content?.parts?.[0]?.text ||
+              "Xin lỗi, không có phản hồi.";
+
+            els.ai.content.innerHTML = text.replace(/\n/g, "<br>");
+          } catch (e) {
+            els.ai.content.textContent = "Lỗi kết nối: " + e.message;
+          } finally {
+            els.ai.loading.classList.add("hidden");
+            els.buttons.askAI.disabled = false;
+          }
         }
 
-        // Ngăn trình duyệt cuộn trang
-        event.preventDefault();
-      }
-
-      // Xử lý nút bấm (Mobile/Touch)
-      function handleButtonClick(event) {
-        const dir = event.target.dataset.dir;
-        if (!dir || isGameOver) return;
-
-        const syntheticEvent = {
-          key: `Arrow${dir}`,
-          preventDefault: () => {}, // Hàm giả để không lỗi
-        };
-        handleKeyDown(syntheticEvent);
-      }
-
-      // --- Initialization ---
-
-      window.onload = function () {
-        // Gắn sự kiện phím bấm cho desktop
-        document.addEventListener("keydown", handleKeyDown);
-
-        // Gắn sự kiện cho các nút điều khiển ảo (mobile)
-        mobileControls.addEventListener("click", handleButtonClick);
-
-        // Bắt đầu game
-        initGame();
-      };
+        // Run Init
+        init();
+      })(); // End IIFE
     </script>
   </body>
 </html>
